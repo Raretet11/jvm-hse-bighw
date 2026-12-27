@@ -16,6 +16,7 @@ dependencies {
 application { mainClass.set("ru.hse.logs.MainKt") }
 tasks.test {
     useJUnitPlatform()
+    systemProperty("jdk.httpclient.redirects.retrylimit", "1")
     timeout.set(Duration.ofSeconds(60))
 }
 

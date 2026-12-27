@@ -1,30 +1,25 @@
-# Каркас анализатора логов
+# Потоковый анализатор логов
 
-Реализацию пишем в `src/main/kotlin/ru/hse/logs`, тесты — в `src/test/kotlin/ru/hse/logs`.
-Точка входа — `Main.kt`. Она компилируется и выводит подсказку; обработка данных не реализована.
-
-Требования к DSL и поведению программы заданы в [постановке](../kotlin-big-homework.md).
-Каркас не навязывает внутреннюю архитектуру: пакеты, модель конфигурации и взаимодействие компонентов выберем сами.
-
-Подключены:
-
-- kotlinx.coroutines для конкурентной обработки;
-- kotlinx.serialization JSON для разбора JSON через `Json.parseToJsonElement`;
-- kotlin-test/JUnit 5 и kotlinx-coroutines-test для автоматических проверок.
-
-Компиляторный плагин serialization не нужен для работы с JsonElement. Если выберем модели с `@Serializable`,
-добавим соответствующий Kotlin-плагин в Gradle.
-
-Из корня репозитория:
+Из корня репозитория запустите один из сценариев.
 
 ```bash
 ./gradlew :homework:run
+./gradlew :homework:run --args='mixed --url http://127.0.0.1:8080/logs --report services.txt'
+./gradlew :homework:run --args='follow --input homework/examples/application.ndjson'
+./gradlew :homework:run --args='--help'
 ./gradlew :homework:test
-./gradlew :homework:build
 ```
 
-В Gradle-задаче run рабочий каталог — корень репозитория; пример файла доступен по пути
-`homework/examples/application.ndjson`. При запуске из IDE проверим её рабочий каталог.
+Сценарий по умолчанию читает демонстрационный файл один раз. Для `mixed` предварительно запустите
+`./gradlew :log-server:run` в отдельном терминале. Сценарий `follow` обрабатывает записи по мере дописывания
+строк в файл и останавливается по Ctrl+C.
 
-До начала реализации `:homework:test` сообщает NO-SOURCE: учебных тестов и готовых решений здесь нет.
-Готовый HTTP-сервер запускается отдельной командой `./gradlew :log-server:run`.
+Конфигурации находятся в [Demo.kt](src/main/kotlin/ru/hse/logs/Demo.kt). Чтобы использовать свои правила, объявите
+`sources`, `analyzers` и при необходимости `reports` по [условию](../kotlin-big-homework.md) и передайте их
+в `runAnalysis`. Для встроенного HTTP-клиента при запуске через собственную точку входа передайте JVM
+`-Djdk.httpclient.redirects.retrylimit=1`, чтобы повторами управлял только анализатор.
+
+Снимок начинается строкой с именем отчёта, именем анализатора и числом записей. Далее идут строки
+`variable<TAB>имя<TAB>значение` и заголовки счётчиков `counter<TAB>имя`. Ключи и значения счётчика
+выводятся строками `key<TAB>ключ<TAB>количество`. Табуляции, переводы строк и обратные косые черты внутри
+полей экранируются, чтобы одно поле не разбивало строку вывода.
